@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat App</title>
+</head>
+<body>
+  <h1>WebSocket Chat</h1>
+  <textarea id="chat" rows="10" cols="50" disabled></textarea><br>
+  <input id="message" type="text" placeholder="Enter message" />
+  <button id="send">Send</button>
+
+  <script>
+    const ws = new WebSocket('ws://192.168.49.2:30001');
+    const chat = document.getElementById('chat');
+    const message = document.getElementById('message');
+    const send = document.getElementById('send');
+
+    ws.onmessage = (event) => {
+      chat.value += event.data + '\n';
+    };
+
+    send.onclick = () => {
+      ws.send(message.value);
+      message.value = '';
+    };
+  </script>
+</body>
+</html>

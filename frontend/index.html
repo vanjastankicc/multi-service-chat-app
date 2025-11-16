@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Application</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background-color: #FFC0CB;
+            margin: 0;
+            padding: 0;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        #chat-container {
+            max-width: 700px;
+            width: 100%;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+            border: 2px solid #ff66b2;
+            position: relative;
+            text-align: center;
+        }
+
+        #chat-box {
+            width: 97%;
+            height: 400px;
+            overflow-y: auto;
+            background-color: #fff0f6;
+            border: 1px solid #ff80bf;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+            text-align: left;
+        }
+
+        #message-input {
+            width: calc(100% - 100px);
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 2px solid #ff66b2;
+            outline: none;
+            box-shadow: 0 0 5px rgba(255, 105, 180, 0.6);
+        }
+
+        #message-input:focus {
+            border-color: #ff3399;
+        }
+
+        #send-button {
+            padding: 12px;
+            background-color: #ff66b2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            box-shadow: 0 0 10px rgba(255, 105, 180, 0.8);
+        }
+
+        #send-button:disabled {
+            background-color: #ffb3d9;
+        }
+
+        .chat-message {
+            margin-bottom: 10px;
+            font-size: 18px;
+            color: #d84b82;
+            display: flex;
+            align-items: center;
+        }
+
+        .username {
+            font-weight: bold;
+            color: #ff3399; 
+            margin-right: 10px;
+        }
+
+        .message-text {
+            display: inline-block;
+            color: #d84b82;
+        }
+
+        #username-prompt {
+            text-align: center;
+        }
+
+        #username-input {
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 2px solid #ff66b2;
+            margin: 10px 0;
+            box-shadow: 0 0 5px rgba(255, 105, 180, 0.6);
+        }
+
+        #set-username-btn {
+            padding: 12px;
+            background-color: #ff66b2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #set-username-btn:hover {
+            background-color: #ff3399;
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #ff66b2;
+        }
+
+        h2 {
+            font-size: 20px;
+            color: #ff3399;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="chat-container">
+    <h1>Welcome to chatty.com!</h1>
+
+    
+    <div id="username-prompt">
+        <h2 style="color: #ff3399;">Enter your Username</h2>
+        <input type="text" id="username-input" placeholder="Username" />
+        <button id="set-username-btn">Set Username</button>
+    </div>
+
+    
+    <div id="chat-box" style="display: none;">
+        
+    </div>
+
+    <div id="message-area" style="display: none;">
+        <input type="text" id="message-input" placeholder="Type a message..." />
+        <button id="send-button">Send</button>
+    </div>
+</div>
+
+<script>
+    let username = '';
+    let chatBox = document.getElementById('chat-box');
+    let messageInput = document.getElementById('message-input');
+    let sendButton = document.getElementById('send-button');
+    let setUsernameButton = document.getElementById('set-username-btn');
+    let usernameInput = document.getElementById('username-input');
+    let messageArea = document.getElementById('message-area');
+
+    
+    setUsernameButton.addEventListener('click', function () {
+        username = usernameInput.value.trim();
+        if (username !== '') {
+            document.getElementById('username-prompt').style.display = 'none';
+            messageArea.style.display = 'block';
+            chatBox.style.display = 'block';
+            document.querySelector('h1').textContent = 'Start chatting!';  // Change message after setting username
+            connectToServer();
+        } else {
+            alert('Please enter a valid username.');
+        }
+    });
+
+    
+    let socket;
+
+    function connectToServer() {
+        socket = io('/');
+        
+        
+        socket.on('chat message', (msg) => {
+            
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('chat-message');
+
+            
+            const [msgUsername, ...msgText] = msg.split(': ');
+            const messageText = msgText.join(': ');
+
+            
+            const usernameElement = document.createElement('span');
+            usernameElement.classList.add('username');
+            usernameElement.textContent = msgUsername + ':';
+
+            const messageTextElement = document.createElement('span');
+            messageTextElement.classList.add('message-text');
+            messageTextElement.textContent = messageText;
+
+            
+            messageElement.appendChild(usernameElement);
+            messageElement.appendChild(messageTextElement);
+            chatBox.appendChild(messageElement);
+
+            
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+    }
+
+    
+    messageInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+
+    
+    function sendMessage() {
+        const message = messageInput.value.trim();
+        if (message !== '') {
+            
+            socket.emit('chat message', username + ': ' + message);
+
+            
+            messageInput.value = '';
+        }
+    }
+
+    
+    sendButton.addEventListener('click', sendMessage);
+</script>
+
+</body>
+</html>
